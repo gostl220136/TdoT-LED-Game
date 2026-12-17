@@ -186,10 +186,10 @@ void loop() {
 
   const View view = game.view(now);
 #if SOLO_MODE
-  publishToWeb({view, kRules, true, true}, now);
+  publishToWeb({view, kRules, true, true, LinkStats()}, now);
 #else
   peerLink.sendState(view, kRules, now);
-  publishToWeb({view, kRules, true, peerLink.peerConnected(now)}, now);
+  publishToWeb({view, kRules, true, peerLink.peerConnected(now), peerLink.stats()}, now);
 #endif
   logEvents(view);
 
@@ -224,7 +224,7 @@ void loop() {
   }
   peerLink.poll(now);
   const bool live = peerLink.hasState(now);
-  publishToWeb({peerLink.view(now), peerLink.rules(), live, live}, now);
+  publishToWeb({peerLink.view(now), peerLink.rules(), live, live, peerLink.stats()}, now);
 
   if (frameDue(now)) {
     if (peerLink.hasState(now)) {

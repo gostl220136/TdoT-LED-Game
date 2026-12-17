@@ -119,6 +119,13 @@ win, connection change, and at startup the reason the board last restarted (a
 `BROWNOUT` means the power supply dipped). Type `p` to press that board's
 button from the computer.
 
+Every 3 s both boards print a `[link]` line, also shown on the web page under
+"This board": the slave reports how many game updates per second arrive, how
+many get lost, the longest gap and how late they are; the master reports the
+round trip to the slave. A healthy link: about 50 updates/s, 0–2 % lost, gaps
+under 60 ms, round trip under 20 ms. If the slave lags, check these first: bad
+numbers point to the WiFi or the power supply, not the game.
+
 ## Tuning
 
 These go in `include/config.h` or as `-D` flags. Only the master runs the game,
@@ -152,6 +159,8 @@ so gameplay values matter on the master only.
   - If the slave goes quiet for 1.5 s the master pauses; the point is replayed
     when it returns.
   - If the master goes quiet for 3 s, the slave joins the WiFi again.
+  - Every state carries the master's clock, so the slave draws the ball where
+    it is on the master right now, even when a packet arrives late.
 - `src/render.cpp`: draws one strip from the game state.
 - `src/web.cpp`, `src/web_page.h`: the web page and its `/api/state` JSON,
   served from a separate task so the game never waits for a phone.

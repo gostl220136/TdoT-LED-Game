@@ -39,10 +39,17 @@ void handleState() {
     snprintf(wifiInfo, sizeof(wifiInfo), "\"clients\":null,\"rssi\":%d",
              WiFi.status() == WL_CONNECTED ? int(WiFi.RSSI()) : 0);
   }
+  const LinkStats& n = s.link;
+  char netInfo[160];
+  snprintf(netInfo, sizeof(netInfo),
+           "\"net\":{\"rate\":%u,\"loss\":%u,\"gap\":%u,\"late\":%u,\"rtt\":%u,"
+           "\"rttMax\":%u,\"fails\":%u}",
+           n.packetsPerSec, n.lossPercent, n.longestGapMs, n.lateMs, n.roundTripMs,
+           n.roundTripMaxMs, n.sendFailures);
   const IPAddress other = IS_MASTER ? IPAddress(SLAVE_IP_BYTES) : IPAddress(MASTER_IP_BYTES);
   const IPAddress mine = IS_MASTER ? WiFi.softAPIP() : WiFi.localIP();
 
-  char json[1100];
+  char json[1300];
   snprintf(json, sizeof(json),
            "{\"me\":%d,\"role\":\"%s\",\"solo\":%s,\"game\":%s,\"link\":%s,"
            "\"phase\":%u,\"phaseAge\":%lu,\"score\":[%u,%u],\"server\":%u,"
@@ -52,7 +59,7 @@ void handleState() {
            "\"serveMs\":%u,\"fastestMs\":%u,\"lockoutMs\":%u,\"speedUp\":%.3f,\"smashBoost\":%.3f},"
            "\"board\":{\"leds\":%d,\"ledPin\":%d,\"buttonPin\":%d,\"brightness\":%d,"
            "\"maxMilliamps\":%d,\"ssid\":\"%s\",\"ip\":\"%s\",\"otherIp\":\"%s\",%s,"
-           "\"uptime\":%lu,\"restart\":\"%s\"}}",
+           "\"uptime\":%lu,\"restart\":\"%s\"},%s}",
            LOCAL_PLAYER, IS_MASTER ? "master" : "slave", SOLO_MODE ? "true" : "false",
            s.haveGame ? "true" : "false", s.linkUp ? "true" : "false", v.phase,
            (unsigned long)v.phaseAgeMs, v.score[0], v.score[1], v.server, v.lastScorer, v.winner,
@@ -61,7 +68,7 @@ void handleState() {
            r.serveCrossMs, r.fastestCrossMs, r.whiffLockoutMs, r.speedUpPermille / 1000.0,
            r.smashBoostPermille / 1000.0, NUM_LEDS, LED_PIN, BUTTON_PIN, LED_BRIGHTNESS,
            LED_MAX_MILLIAMPS, WIFI_SSID, mine.toString().c_str(), other.toString().c_str(),
-           wifiInfo, (unsigned long)(millis() / 1000), restartReason);
+           wifiInfo, (unsigned long)(millis() / 1000), restartReason, netInfo);
 
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);

@@ -8,6 +8,7 @@
 #pragma once
 
 #include "game.h"
+#include "net.h"
 #include "protocol.h"
 
 struct WebSnapshot {
@@ -15,6 +16,7 @@ struct WebSnapshot {
   proto::Rules rules;
   bool haveGame;  // the slave has game state from the master (always true on the master)
   bool linkUp;    // master: the slave is connected; slave: the master is reachable
+  LinkStats link; // how well the link between the boards works
 };
 
 // Starts the server. restartReason is shown on the page.

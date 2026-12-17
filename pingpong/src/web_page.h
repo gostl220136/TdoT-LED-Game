@@ -199,12 +199,25 @@ function show(s){
   ['Brightness',`${Math.round(b.brightness*100/255)} %, max ${b.maxMilliamps} mA`],
   ['WiFi',`${b.ssid}, ${b.ip}`],
   b.rssi===null?['Devices on the WiFi',b.clients]:['Signal',b.rssi?b.rssi+' dBm':DASH],
+  ...linkRows(s),
   ['Running for',uptime(b.uptime)],
   ['Last restart',b.restart]
  ]);
  const o=$('other');
  o.hidden=s.solo;o.href=`http://${b.otherIp}/`;
  put('other',`Player ${op+1}'s page<span>${esc(b.otherIp)} &rarr;</span>`,1);
+}
+
+// How well the two boards talk to each other (measured over the last 3 s).
+function linkRows(s){
+ const n=s.net;
+ if(!n||s.solo||!(s.game&&s.link))return[['Link',DASH]];
+ const fails=n.fails?`, ${n.fails} send errors`:'';
+ return s.role=='master'
+  ?[['Link round trip',`${n.rtt} ms (worst ${n.rttMax} ms)`],
+    ['Messages from Player 2',`${n.rate}/s, longest gap ${n.gap} ms${fails}`]]
+  :[['Updates from master',`${n.rate}/s, ${n.loss} % lost${fails}`],
+    ['Longest gap / delay',`${n.gap} ms / ${n.late} ms`]];
 }
 
 function lost(){
@@ -225,7 +238,7 @@ async function tick(){
   show(await res.json());fails=0;
  }catch(e){if(++fails>3)lost()}
  clearTimeout(timer);
- setTimeout(tick,300);
+ setTimeout(tick,500);
 }
 tick();
 </script></body></html>

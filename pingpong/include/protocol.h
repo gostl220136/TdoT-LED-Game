@@ -3,6 +3,7 @@
 //   slave  -> master  Input: sent every HEARTBEAT_INTERVAL_MS and three times
 //                     right after a button press. pressCount only ever grows,
 //                     so a lost packet loses no press and a repeated one adds none.
+//                     It echoes the newest state's timestamp for round-trip timing.
 //   master -> slave   State: the full game View and the master's game rules,
 //                     every STATE_INTERVAL_MS.
 #pragma once
@@ -14,7 +15,7 @@
 namespace proto {
 
 constexpr uint16_t kMagic = 0x5454;  // "TT"
-constexpr uint8_t kVersion = 2;  // 2: State carries the rules
+constexpr uint8_t kVersion = 3;  // 3: timestamps for clock sync and link stats
 
 enum class Type : uint8_t { State = 1, Input = 2 };
 
@@ -42,6 +43,7 @@ struct Rules {
 struct StatePacket {
   Header header;
   uint32_t seq;
+  uint32_t masterMs;  // master's millis() when sent: the slave syncs its clock to it
   tennis::View view;
   Rules rules;
 };
@@ -51,6 +53,9 @@ struct InputPacket {
   uint8_t player;       // which player the slave's button belongs to
   uint8_t reserved;
   uint16_t pressCount;  // total presses since the slave booted
+  uint32_t echoMasterMs;  // masterMs of the newest state the slave has
+  uint16_t echoHoldMs;    // how long the slave has had it (0xFFFF: no state yet)
+  uint16_t reserved2;     // -> the master measures the round trip
 };
 #pragma pack(pop)
 
